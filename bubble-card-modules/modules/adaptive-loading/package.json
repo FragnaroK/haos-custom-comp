@@ -1,0 +1,35 @@
+{
+  "name": "adaptive-loading",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "prebuild": "mkdir -p ./dist",
+    "build:clean": "test -d ./dist && rm -r ./dist || true",
+    "build:js": "pnpm prebuild && vite build",
+    "build:css": "pnpm prebuild && sass src/style.scss dist/style.css --no-source-map --style=compressed",
+    "build:yaml": "pnpm prebuild && cp ./src/module.yaml ./dist/module.yaml",
+    "build:module": "pnpm prebuild && node ../../scripts/bundle.js",
+    "build": "pnpm build:clean && pnpm prebuild && pnpm build:js && pnpm build:css && pnpm build:yaml && pnpm build:module"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^11.5.2",
+      "onFail": "download"
+    }
+  },
+  "dependencies": {
+    "typescript": "^6.0.3",
+    "vite": "^8.0.16"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "prettier": "^3.8.4",
+    "terser": "^5.48.0"
+  },
+  "type": "module"
+}

@@ -1,0 +1,12 @@
+adaptive_loading:
+  name: "Adaptive Loading"
+  version: "v1.0.0"
+  creator: "Your Name"
+  link: ""
+  supported:
+    - button
+  description: |-
+    Starter module generated from the adaptive-loading structure.
+    Replace this text with your module description.
+  code: ""
+  editor: []
