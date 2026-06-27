@@ -1,3 +1,60 @@
-.adaptive-loading {
-  /* Add module styles here. */
+@use 'animations';
+
+[data-adaptive_loading-condition="true"],
+[data-adaptive_loading-show="true"] {
+  cursor: wait !important;
+
+  & .bubble-background,
+  & .bubble-content-container {
+    pointer-events: none !important;
+  }
+
+  & .bcm-adaptive-loading-icon {
+    display: flex !important;
+
+    & > ha-icon {
+      display: block !important;
+    }
+  }
+}
+
+.bcm-adaptive-loading-icon {
+  position: absolute;
+  top: 50%;
+  z-index: 9999;
+
+  display: none;
+  flex-wrap: nowrap;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+
+  width: fit-content;
+  height: 100%;
+
+  pointer-events: none;
+  translate: 0 -50%;
+  overflow: visible;
+ 
+
+  &.left {
+    left: 0;
+    right: unset;
+  }
+
+  &.center {
+    left: 50%;
+    right: unset;
+    transform: translateX(-50%);
+  }
+
+  &.right {
+    left: unset;
+    right: 0;
+  }
+
+  & > ha-icon {
+    display: none;
+    scale: var(--icon-scale, 1);
+  }
 }

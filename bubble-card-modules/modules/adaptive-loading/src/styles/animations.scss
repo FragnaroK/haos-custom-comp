@@ -1,0 +1,10 @@
+@keyframes Spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+.adaptive-loading_spin {
+    animation: Spin .25s ease-in-out normal infinite both;
+}

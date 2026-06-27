@@ -1,7 +1,7 @@
 adaptive_loading:
   name: "Adaptive Loading"
   version: "v1.0.0"
-  creator: "Your Name"
+  creator: "FragnaroK"
   link: ""
   supported:
     - button
@@ -9,4 +9,128 @@ adaptive_loading:
     Starter module generated from the adaptive-loading structure.
     Replace this text with your module description.
   code: ""
-  editor: []
+  editor: 
+    - name: show_loading_text
+      label: Show Loading Text
+      default: true
+      selector:
+        boolean: {}
+    - name: show_loading_icon
+      label: Show Loading Icon
+      default: true
+      selector:
+        boolean: {} 
+    - type: expandable
+      title: Loading Settings
+      schema:
+        - name: start_on_click
+          label: Start loading on click
+          description: |-
+            Loader will appear as soon as the card is clicked
+          selector:
+            boolean: {}
+        - name: enable_condition
+          label: Condition mode
+          description: |-
+            Show/hide loading state based on condition result (true = show, false = hide)
+          default: true
+          selector:
+            boolean: {}
+        - name: condition_result
+          label: Condition
+          selector:
+            condition: {}
+        - name: enable_timeout
+          label: Timeout mode
+          description: |- 
+            Disable loading after a set time in seconds (can be enabled alongside condition mode)
+          default: false
+          selector:
+            boolean: {}
+        - name: timeout
+          label: Timeout in seconds
+          default: 8
+          selector:
+            number:
+              min: 0.5
+              max: 30
+              step: 0.5
+    - type: expandable
+      title: Icon Settings
+      schema:
+        - name: icon
+          label: Icon
+          default: mdi:loading
+          selector:
+            icon: {}
+        - name: icon_placement
+          label: Icon Placement
+          default: Right
+          selector:
+            select:
+              options:
+                - label: Left
+                  value: left
+                - label: Center
+                  value: center
+                - label: Right
+                  value: right
+        - name: icon_scale
+          label: Icon Scale
+          default: 1
+          selector:
+            number: {}
+        - name: icon_style
+          label: Icon Style
+          description: CSS style applied directly to the icon
+          selector:
+            template: {}
+    - type: expandable
+      title: Text Settings
+      schema:
+        - name: text_placement
+          label: Text Placement
+          default: Right
+          selector:
+            select:
+              options:
+                - label: Left
+                  value: left
+                - label: Center
+                  value: center
+                - label: Right
+                  value: right
+        - name: text_size
+          label: Text Size
+          description: CSS values (e.g. px, em, rem, etc.)
+          default: "1.6rem"
+          selector:
+            text: {}
+        - name: text_style
+          label: Text Style
+          description: CSS style applied directly to the text
+          selector:
+            template: {}
+    - type: expandable
+      title: Features
+      schema:
+        - name: block_clicks
+          label: Block Clicks While Loading
+          default: true
+          selector:
+            boolean: {}
+        - name: enable_custom_animation
+          label: Custom animation
+          default: false
+          selector:
+            boolean: {}
+        - name: custom_animation_name
+          label: Animation class name
+          selector:
+            text: {}
+        - name: custom_animation_style
+          label: Animation
+          description: |-
+            Write your custom animation and custom class with CSS animation prop
+          selector:
+            template: {}

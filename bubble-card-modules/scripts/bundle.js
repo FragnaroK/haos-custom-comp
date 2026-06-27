@@ -19,6 +19,10 @@ const moduleYamlPath = path.join(distDir, 'module.yaml');
 const cssPath = path.join(distDir, 'style.css');
 const jsPath = path.join(distDir, 'code.js');
 
+const TEMPLATE_RUNTIME_WRAPPER_OPEN = '    ${(function () {';
+const TEMPLATE_RUNTIME_CONTEXT_LINE = '      const __bubbleRuntimeContext = this;';
+const TEMPLATE_RUNTIME_WRAPPER_CLOSE = '    }).call(this)}';
+
 function normalizeLineEndings(value) {
 	return value.replaceAll('\r\n', '\n');
 }
@@ -131,7 +135,12 @@ function buildCodeBlock(cssContent, jsContent) {
 	}
 
 	if (js) {
-		codeLines.push('    ${(() => {', indentBlock(js, 6), '    })()}');
+		codeLines.push(
+			TEMPLATE_RUNTIME_WRAPPER_OPEN,
+			TEMPLATE_RUNTIME_CONTEXT_LINE,
+			indentBlock(js, 6),
+			TEMPLATE_RUNTIME_WRAPPER_CLOSE,
+		);
 	}
 
 	return codeLines.join('\n');

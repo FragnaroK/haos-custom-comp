@@ -129,27 +129,40 @@ function renderModuleYaml(moduleKey, displayName, creator) {
 }
 
 function renderCodeTs(moduleKey) {
-	return `interface ModuleRuntimeContext {
-  card?: HTMLElement | null;
-  config?: Record<string, unknown>;
+	return `interface ModuleConfig extends Record<string, unknown> {}
+
+interface ModuleRuntimeContext {
+	config?: {
+		${moduleKey}: Partial<ModuleConfig>;
+	};
 }
 
+declare const card: HTMLElement | null | undefined;
+declare const __bubbleRuntimeContext: ModuleRuntimeContext | undefined;
+const DEBUG_MODE = true;
+const LOG_NAME = 'Bubble Card Module: ${moduleKey} - ';
+
+const debug = (msg: string, ...args: unknown[]) =>
+	DEBUG_MODE ? console.log(LOG_NAME, msg, ...args) : null;
+
 function main() {
-  const runtime = globalThis as unknown as ModuleRuntimeContext;
-  const card = runtime.card;
+	const runtime = __bubbleRuntimeContext ?? {};
 
   if (!card) {
+		debug('Card object not found, skipping...');
     return;
   }
 
-  const moduleConfig = (runtime.config?.${moduleKey} ?? {}) as Record<string, unknown>;
+	const moduleConfig = (runtime.config?.${moduleKey} ?? {}) as ModuleConfig;
   const settingsKey = JSON.stringify(moduleConfig);
 
   if (card.dataset.${moduleKey}Settings === settingsKey) {
+		debug('Already loaded, skipping...');
     return;
   }
 
   card.dataset.${moduleKey}Settings = settingsKey;
+	debug('State: Loaded', moduleConfig);
 
   // Add your module logic here.
 }
