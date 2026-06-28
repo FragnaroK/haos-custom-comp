@@ -6,9 +6,19 @@ export interface BubbleCard {
   $state?: HTMLElement | null | undefined;
 }
 
-export interface AdaptiveLoadingIcon {
-  $iconWrapper: HTMLElement | null;
-  $icon: HTMLElement | null;
+
+export interface LoadingSettings {
+  placement: Placement;
+  animation: string;
+  style?: string;
+}
+
+export interface IconSettings extends LoadingSettings {
+  scale: number;
+}
+
+export interface TextSettings extends LoadingSettings {
+  size: string;
 }
 
 export interface ModuleState {
@@ -21,12 +31,14 @@ export interface ModuleState {
 export interface ModuleConfig extends Record<string, unknown> {
   show_loading_text: boolean;
   show_loading_icon: boolean;
+  replace_state: boolean;
 
   block_clicks: boolean;
 
   icon: string;
   icon_placement: Placement;
   icon_scale: number;
+  icon_animation: string;
   icon_style: string;
 
   text: string;

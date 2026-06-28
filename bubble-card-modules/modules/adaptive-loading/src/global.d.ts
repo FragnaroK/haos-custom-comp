@@ -3,5 +3,8 @@ declare function checkConditionsMet(condition: any, hass: any): boolean;
 
 declare const card: HTMLElement | null | undefined;
 declare const __bubbleRuntimeContext: {
-  config?: {};
+  config?: {
+    adaptive_loading: any,
+    entity: string
+  };
 } | undefined;

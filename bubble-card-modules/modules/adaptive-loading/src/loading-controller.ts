@@ -1,10 +1,10 @@
-import type { AdaptiveLoadingIcon, BubbleCard, ModuleConfig, ModuleState } from './types';
+import type { BubbleCard, ModuleConfig, ModuleState } from './types';
+import { debug } from './utils/debug';
 
 interface LoadingControllerOptions {
   cardElement: HTMLElement;
   bubbleCard: BubbleCard;
   moduleConfig: ModuleConfig;
-  icon: AdaptiveLoadingIcon | null;
 }
 
 interface LoadingController {
@@ -34,23 +34,47 @@ const getOrCreateModuleState = (cardElement: HTMLElement): ModuleState => {
   return created;
 };
 
-export const createLoadingController = ({ cardElement, bubbleCard, moduleConfig, icon }: LoadingControllerOptions): LoadingController => {
+export const createLoadingController = ({
+  cardElement,
+  bubbleCard,
+  moduleConfig,
+}: LoadingControllerOptions): LoadingController => {
   const state = getOrCreateModuleState(cardElement);
+  debug('State value: ', state);
 
   const syncVisualState = () => {
-    cardElement.dataset.adaptive_loadingShow = state.active ? 'true' : 'false';
+    const previousValue = cardElement.dataset.adaptive_loadingShow ?? '(unset)';
+    const nextValue = state.active ? 'true' : 'false';
+
+    debug('Visual state value [prev, next]: ', previousValue, nextValue)
+    if (previousValue === nextValue) return;
+
+    if (moduleConfig.start_on_click) cardElement.dataset.adaptive_loadingShow = nextValue;
+
+    if (!moduleConfig.show_loading_text || !moduleConfig.replace_state || !bubbleCard.$state) return;
+    debug('Replacing card state...')
+
+    const entity = __bubbleRuntimeContext?.config?.entity;
+    debug('Card entity value: ', entity);
+    if (!entity) return;
+
+    const newStateText = hass.states[entity]?.state ?? state.originalState;
+    debug('Setting card state text to: ', newStateText)
+    bubbleCard.$state.innerText = newStateText;
   };
 
   const clearLoadingTimeout = () => {
     if (state.timer) {
       clearTimeout(state.timer);
       state.timer = null;
+      debug('Timeout cleared!');
     }
 
     state.timeoutEndsAt = null;
   };
 
   const stop = () => {
+    debug('Stopping loading...')
     if (!state.active) {
       syncVisualState();
       return;
@@ -58,11 +82,7 @@ export const createLoadingController = ({ cardElement, bubbleCard, moduleConfig,
 
     state.active = false;
     clearLoadingTimeout();
-    syncVisualState();
-
-    if (moduleConfig.show_loading_text && bubbleCard.$state?.innerText === moduleConfig.text) {
-      bubbleCard.$state.innerText = state.originalState;
-    }
+    syncVisualState(); 
   };
 
   const scheduleLoadingTimeout = () => {
@@ -71,6 +91,7 @@ export const createLoadingController = ({ cardElement, bubbleCard, moduleConfig,
       return;
     }
 
+    debug('Starting loading timer')
     const timeoutMs = moduleConfig.timeout_seconds * 1000;
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
       clearLoadingTimeout();
@@ -79,6 +100,7 @@ export const createLoadingController = ({ cardElement, bubbleCard, moduleConfig,
 
     const deadline = state.timeoutEndsAt ?? Date.now() + timeoutMs;
     const remainingMs = deadline - Date.now();
+    debug('Deadline: ', deadline, ' - Remaining: ', remainingMs);
 
     state.timeoutEndsAt = deadline;
 
@@ -96,17 +118,22 @@ export const createLoadingController = ({ cardElement, bubbleCard, moduleConfig,
   };
 
   const start = () => {
+    debug('Starting loading...');
     if (state.active) {
       syncVisualState();
+      debug('Loading is already active, skipping...')
       return;
     }
 
     state.active = true;
-    state.originalState = bubbleCard.$state?.innerText ?? '';
+
+    const entity = __bubbleRuntimeContext?.config?.entity;
+    if (moduleConfig.show_loading_text && moduleConfig.replace_state && entity)
+      state.originalState = hass.states[entity]?.state ?? bubbleCard.$state?.innerText ?? '';
 
     syncVisualState();
 
-    if (moduleConfig.show_loading_text && bubbleCard.$state) {
+    if (moduleConfig.show_loading_text && moduleConfig.replace_state && bubbleCard.$state) {
       bubbleCard.$state.innerText = moduleConfig.text;
     }
 
@@ -115,7 +142,9 @@ export const createLoadingController = ({ cardElement, bubbleCard, moduleConfig,
   };
 
   const restoreActiveState = () => {
+    debug('Restoring active state...')
     if (!state.active) {
+      debug('Loading state is not active, skipping...')
       return;
     }
 

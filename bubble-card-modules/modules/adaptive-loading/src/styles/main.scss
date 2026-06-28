@@ -1,7 +1,8 @@
 @use 'animations';
 
-[data-adaptive_loading-condition="true"],
-[data-adaptive_loading-show="true"] {
+[data-adaptive_loading-condition='true']:not([data-adaptive_loading-show]),
+[data-adaptive_loading-show='true']:not([data-adaptive_loading-condition]),
+[data-adaptive_loading-condition='false'][data-adaptive_loading-show='true'] {
   cursor: wait !important;
 
   & .bubble-background,
@@ -9,52 +10,72 @@
     pointer-events: none !important;
   }
 
-  & .bcm-adaptive-loading-icon {
-    display: flex !important;
+  & .bcm-adaptive-loading-wrapper {
+    display: block !important;
 
-    & > ha-icon {
-      display: block !important;
+    & > .bcm-adaptive-loading-icon,
+    & > .bcm-adaptive-loading-text {
+      display: flex !important;
     }
   }
 }
 
-.bcm-adaptive-loading-icon {
+.bcm-adaptive-loading-wrapper {
   position: absolute;
   top: 50%;
+  left: 50%;
   z-index: 9999;
 
-  display: none;
-  flex-wrap: nowrap;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
+  display: none; 
 
-  width: fit-content;
+  width: 100%;
   height: 100%;
 
   pointer-events: none;
-  translate: 0 -50%;
+  translate: -50% -50%;
   overflow: visible;
- 
 
-  &.left {
-    left: 0;
-    right: unset;
-  }
-
-  &.center {
-    left: 50%;
-    right: unset;
-    transform: translateX(-50%);
-  }
-
-  &.right {
-    left: unset;
-    right: 0;
-  }
-
-  & > ha-icon {
+  & .bcm-adaptive-loading-icon,
+  & .bcm-adaptive-loading-text {
     display: none;
-    scale: var(--icon-scale, 1);
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+
+    flex-wrap: nowrap;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+
+    width: fit-content;
+    height: 100%;
+
+    &.left {
+      left: 10px;
+      right: unset;
+    }
+
+    &.center {
+      left: 50%;
+      right: unset;
+      translate: -50% -50%;
+    }
+
+    &.right {
+      left: unset;
+      right: 10px;
+    }
+
+    & p {
+      display: inline-block !important;
+      margin: var(--text-margin, 0 50px);
+      text-align: center;
+      font-size: var(--text-size, 1.4rem);
+    }
+
+    & ha-icon {
+      display: block !important;
+      scale: var(--icon-scale, 1);
+    }
   }
 }

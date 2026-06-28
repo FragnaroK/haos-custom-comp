@@ -1,10 +1,342 @@
-@keyframes Spin {
-    to {
-        transform: rotate(360deg);
-    }
+[class*='adaptive-loading-animation_'] {
+  animation-duration: var(--speed, 0.25s);
+  animation-timing-function: var(--timing, ease-in-out);
+  animation-direction: var(--direction, normal);
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+  transform-origin: center;
 }
 
+.adaptive-loading-animation {
+  &_spin {
+    animation-name: Spin;
+  }
 
-.adaptive-loading_spin {
-    animation: Spin .25s ease-in-out normal infinite both;
+  &_spin-reverse {
+    animation-name: Spin;
+    animation-direction: reverse;
+  }
+
+  &_pulse {
+    animation-name: Pulse;
+  }
+
+  &_bounce {
+    animation-name: Bounce;
+  }
+
+  &_breathing {
+    animation-name: Breathing;
+  }
+
+  &_blink {
+    animation-name: Blink;
+  }
+
+  &_fade-in-out {
+    animation-name: FadeInOut;
+  }
+
+  &_wobble {
+    animation-name: Wobble;
+  }
+
+  &_swing {
+    animation-name: Swing;
+  }
+
+  &_shake {
+    animation-name: Shake;
+  }
+
+  &_jelly {
+    animation-name: Jelly;
+  }
+
+  &_flip {
+    animation-name: Flip;
+    backface-visibility: hidden;
+  }
+
+  &_zoom {
+    animation-name: Zoom;
+  }
+
+  &_heartbeat {
+    animation-name: Heartbeat;
+  }
+
+  &_orbit {
+    animation-name: Orbit;
+  }
+
+  &_roll {
+    animation-name: Roll;
+  }
+
+  &_pop {
+    animation-name: Pop;
+  }
+
+  &_glow {
+    animation-name: Glow;
+  }
+
+  &_float {
+    animation-name: Float;
+  }
+}
+
+@keyframes Spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes Pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(0.88);
+    opacity: 0.72;
+  }
+}
+
+@keyframes Bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-20%);
+  }
+}
+
+@keyframes Breathing {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.75;
+  }
+
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+@keyframes Blink {
+  0%,
+  45%,
+  100% {
+    opacity: 1;
+  }
+
+  50%,
+  95% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes FadeInOut {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes Wobble {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  25% {
+    transform: rotate(-12deg);
+  }
+
+  75% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes Swing {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  20% {
+    transform: rotate(16deg);
+  }
+
+  40% {
+    transform: rotate(-12deg);
+  }
+
+  60% {
+    transform: rotate(8deg);
+  }
+
+  80% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes Shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20% {
+    transform: translateX(-14%);
+  }
+
+  40% {
+    transform: translateX(14%);
+  }
+
+  60% {
+    transform: translateX(-10%);
+  }
+
+  80% {
+    transform: translateX(10%);
+  }
+}
+
+@keyframes Jelly {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+
+  30% {
+    transform: scale(1.16, 0.84);
+  }
+
+  45% {
+    transform: scale(0.9, 1.1);
+  }
+
+  60% {
+    transform: scale(1.06, 0.94);
+  }
+}
+
+@keyframes Flip {
+  0%,
+  100% {
+    transform: perspective(600px) rotateY(0deg);
+  }
+
+  50% {
+    transform: perspective(600px) rotateY(180deg);
+  }
+}
+
+@keyframes Zoom {
+  0%,
+  100% {
+    transform: scale(0.8);
+    opacity: 0.65;
+  }
+
+  50% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+}
+
+@keyframes Heartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  14% {
+    transform: scale(1.12);
+  }
+
+  28% {
+    transform: scale(1);
+  }
+
+  42% {
+    transform: scale(1.1);
+  }
+
+  70% {
+    transform: scale(1);
+  }
+}
+
+@keyframes Orbit {
+  from {
+    transform: rotate(0deg) translateX(var(--orbit-distance, 8px)) rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg) translateX(var(--orbit-distance, 8px)) rotate(-360deg);
+  }
+}
+
+@keyframes Roll {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translateX(20%) rotate(180deg);
+  }
+}
+
+@keyframes Pop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  35% {
+    transform: scale(1.24);
+  }
+
+  60% {
+    transform: scale(0.92);
+  }
+}
+
+@keyframes Glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0));
+    opacity: 0.8;
+  }
+
+  50% {
+    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.75));
+    opacity: 1;
+  }
+}
+
+@keyframes Float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-18%);
+  }
 }

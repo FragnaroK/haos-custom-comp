@@ -80,6 +80,52 @@ adaptive_loading:
           default: 1
           selector:
             number: {}
+        - name: icon_animation
+          label: Icon Animation
+          description: Collection of predefined animations
+          default: adaptive-loading-animation_spin
+          selector:
+            select:
+              dropdown: true
+              options:
+                - label: Spin
+                  value: adaptive-loading-animation_spin
+                - label: Spin Reverse
+                  value: adaptive-loading-animation_spin-reverse
+                - label: Pulse
+                  value: adaptive-loading-animation_pulse
+                - label: Bounce
+                  value: adaptive-loading-animation_bounce
+                - label: Breathing
+                  value: adaptive-loading-animation_breathing
+                - label: Blink
+                  value: adaptive-loading-animation_blink
+                - label: Fade In Out
+                  value: adaptive-loading-animation_fade-in-out
+                - label: Wobble
+                  value: adaptive-loading-animation_wobble
+                - label: Swing
+                  value: adaptive-loading-animation_swing
+                - label: Shake
+                  value: adaptive-loading-animation_shake
+                - label: Jelly
+                  value: adaptive-loading-animation_jelly
+                - label: Flip
+                  value: adaptive-loading-animation_flip
+                - label: Zoom
+                  value: adaptive-loading-animation_zoom
+                - label: Heartbeat
+                  value: adaptive-loading-animation_heartbeat
+                - label: Orbit
+                  value: adaptive-loading-animation_orbit
+                - label: Roll
+                  value: adaptive-loading-animation_roll
+                - label: Pop
+                  value: adaptive-loading-animation_pop
+                - label: Glow
+                  value: adaptive-loading-animation_glow
+                - label: Float
+                  value: adaptive-loading-animation_float
         - name: icon_style
           label: Icon Style
           description: CSS style applied directly to the icon
@@ -88,6 +134,11 @@ adaptive_loading:
     - type: expandable
       title: Text Settings
       schema:
+        - name: replace_state
+          label: Replace State
+          default: true
+          selector:
+            boolean: {}
         - name: text_placement
           label: Text Placement
           default: Right
@@ -103,7 +154,7 @@ adaptive_loading:
         - name: text_size
           label: Text Size
           description: CSS values (e.g. px, em, rem, etc.)
-          default: "1.6rem"
+          default: "1.4rem"
           selector:
             text: {}
         - name: text_style
