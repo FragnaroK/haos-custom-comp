@@ -29,11 +29,18 @@ adaptive_loading:
             Loader will appear as soon as the card is clicked
           selector:
             boolean: {}
+        - name: enable_entity
+          label: Entity mode
+          description: |-
+            Show/hide loading state based on card's entity state
+          default: false
+          selector:
+            boolean: {}
         - name: enable_condition
           label: Condition mode
           description: |-
             Show/hide loading state based on condition result (true = show, false = hide)
-          default: true
+          default: false
           selector:
             boolean: {}
         - name: condition_result
@@ -44,12 +51,12 @@ adaptive_loading:
           label: Timeout mode
           description: |- 
             Disable loading after a set time in seconds (can be enabled alongside condition mode)
-          default: false
+          default: true
           selector:
             boolean: {}
         - name: timeout
           label: Timeout in seconds
-          default: 8
+          default: 5
           selector:
             number:
               min: 0.5
@@ -58,6 +65,13 @@ adaptive_loading:
     - type: expandable
       title: Icon Settings
       schema:
+        - name: replace_icon
+          label: Replace Card Icon
+          description: |-
+            If enabled, placement and scale don't apply. Add your styles manually using the text style field.
+          default: true
+          selector:
+            boolean: {}
         - name: icon
           label: Icon
           default: mdi:loading
@@ -80,6 +94,10 @@ adaptive_loading:
           default: 1
           selector:
             number: {}
+        - name: icon_color
+          label: Icon Color
+          selector:
+            text: {}
         - name: icon_animation
           label: Icon Animation
           description: Collection of predefined animations
@@ -126,19 +144,48 @@ adaptive_loading:
                   value: adaptive-loading-animation_glow
                 - label: Float
                   value: adaptive-loading-animation_float
+        - type: expandable
+          title: Animation Settings
+          schema:
+            - name: icon_animation_speed
+              label: Animation Speed
+              description: Use CSS values (e.g. 2s, 200ms, .25s)
+              default: ".25s"
+              selector:
+                text: {}
+            - name: icon_animation_timing
+              label: Animation Timing
+              description: Use CSS values (e.g. ease-in-out, cubic-bezier())
+              default: "ease-in-out"
+              selector:
+                text: {}
+            - name: icon_animation_direction
+              label: Animation Direction
+              description: Use CSS values (e.g. normal, alternate)
+              default: "normal"
+              selector:
+                text: {}
         - name: icon_style
           label: Icon Style
           description: CSS style applied directly to the icon
           selector:
             template: {}
+        - type: constant
+          label: "Note: You can select the icon by using the selector `.bcm-adaptive-loading-icon ha-icon {}`"
     - type: expandable
       title: Text Settings
       schema:
         - name: replace_state
           label: Replace State
+          description: If enabled, placement and size don't apply. Add your styles manually using the text style field.
           default: true
           selector:
             boolean: {}
+        - name: text
+          label: Text
+          default: "Loading..."
+          selector:
+            text: {}
         - name: text_placement
           label: Text Placement
           default: Right
@@ -162,6 +209,8 @@ adaptive_loading:
           description: CSS style applied directly to the text
           selector:
             template: {}
+        - type: constant
+          label: "Note: You can select the text using the selector `.bcm-adaptive-loading-text > p {}` or `.bcm-adaptive-loading-state {}` if replace state option is enabled"
     - type: expandable
       title: Features
       schema:
@@ -170,18 +219,3 @@ adaptive_loading:
           default: true
           selector:
             boolean: {}
-        - name: enable_custom_animation
-          label: Custom animation
-          default: false
-          selector:
-            boolean: {}
-        - name: custom_animation_name
-          label: Animation class name
-          selector:
-            text: {}
-        - name: custom_animation_style
-          label: Animation
-          description: |-
-            Write your custom animation and custom class with CSS animation prop
-          selector:
-            template: {}

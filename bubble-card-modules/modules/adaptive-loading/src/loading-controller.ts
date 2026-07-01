@@ -1,5 +1,7 @@
 import type { BubbleCard, ModuleConfig, ModuleState } from './types';
+import { ICON_STATE_CLASSNAME, TEXT_STATE_CLASSNAME } from './utils/constants';
 import { debug } from './utils/debug';
+import { toggleClass } from './utils/helpers';
 
 interface LoadingControllerOptions {
   cardElement: HTMLElement;
@@ -42,25 +44,32 @@ export const createLoadingController = ({
   const state = getOrCreateModuleState(cardElement);
   debug('State value: ', state);
 
-  const syncVisualState = () => {
-    const previousValue = cardElement.dataset.adaptive_loadingShow ?? '(unset)';
-    const nextValue = state.active ? 'true' : 'false';
-
-    debug('Visual state value [prev, next]: ', previousValue, nextValue)
-    if (previousValue === nextValue) return;
-
-    if (moduleConfig.start_on_click) cardElement.dataset.adaptive_loadingShow = nextValue;
-
+  const syncTextState = () => {
     if (!moduleConfig.show_loading_text || !moduleConfig.replace_state || !bubbleCard.$state) return;
-    debug('Replacing card state...')
+    debug('Replacing card state...');
 
     const entity = __bubbleRuntimeContext?.config?.entity;
     debug('Card entity value: ', entity);
     if (!entity) return;
 
-    const newStateText = hass.states[entity]?.state ?? state.originalState;
-    debug('Setting card state text to: ', newStateText)
+    if (state.active) state.originalState = hass.states[entity]?.state ?? bubbleCard.$state?.innerText ?? '';
+
+    const newStateText = state.active ? moduleConfig.text : (hass.states[entity]?.state ?? state.originalState);
+    debug('Setting card state text to: ', newStateText);
     bubbleCard.$state.innerText = newStateText;
+    toggleClass(bubbleCard.$state, state.active, TEXT_STATE_CLASSNAME);
+  };
+
+  const syncVisualState = () => {
+    const previousValue = cardElement.dataset.adaptive_loadingShow ?? '(unset)';
+    const nextValue = state.active ? 'true' : 'false';
+
+    debug('Visual state value [prev, next]: ', previousValue, nextValue);
+    if (previousValue === nextValue) return;
+
+    if (moduleConfig.start_on_click || moduleConfig.enable_entity) cardElement.dataset.adaptive_loadingShow = nextValue;
+
+    syncTextState();
   };
 
   const clearLoadingTimeout = () => {
@@ -74,7 +83,7 @@ export const createLoadingController = ({
   };
 
   const stop = () => {
-    debug('Stopping loading...')
+    debug('Stopping loading...');
     if (!state.active) {
       syncVisualState();
       return;
@@ -82,7 +91,7 @@ export const createLoadingController = ({
 
     state.active = false;
     clearLoadingTimeout();
-    syncVisualState(); 
+    syncVisualState();
   };
 
   const scheduleLoadingTimeout = () => {
@@ -91,7 +100,7 @@ export const createLoadingController = ({
       return;
     }
 
-    debug('Starting loading timer')
+    debug('Starting loading timer');
     const timeoutMs = moduleConfig.timeout_seconds * 1000;
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
       clearLoadingTimeout();
@@ -121,30 +130,21 @@ export const createLoadingController = ({
     debug('Starting loading...');
     if (state.active) {
       syncVisualState();
-      debug('Loading is already active, skipping...')
+      debug('Loading is already active, skipping...');
       return;
     }
 
     state.active = true;
-
-    const entity = __bubbleRuntimeContext?.config?.entity;
-    if (moduleConfig.show_loading_text && moduleConfig.replace_state && entity)
-      state.originalState = hass.states[entity]?.state ?? bubbleCard.$state?.innerText ?? '';
-
     syncVisualState();
-
-    if (moduleConfig.show_loading_text && moduleConfig.replace_state && bubbleCard.$state) {
-      bubbleCard.$state.innerText = moduleConfig.text;
-    }
 
     state.timeoutEndsAt = null;
     scheduleLoadingTimeout();
   };
 
   const restoreActiveState = () => {
-    debug('Restoring active state...')
+    debug('Restoring active state...');
     if (!state.active) {
-      debug('Loading state is not active, skipping...')
+      debug('Loading state is not active, skipping...');
       return;
     }
 

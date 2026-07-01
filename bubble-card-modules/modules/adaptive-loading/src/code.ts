@@ -1,8 +1,9 @@
-import { CONFIG_DEFAULTS } from './utils/constants';
-import type { ModuleConfig, ModuleRuntimeContext } from './types';
+import { CONFIG_DEFAULTS, ENTITY_ON_STATES, LOADING_CONDITIONAL_SHOW_ATTR, LOADING_SHOW_ATTR } from './utils/constants';
+import type { BubbleCard, ModuleConfig, ModuleRuntimeContext } from './types';
 import { checkCondition } from './utils/conditions';
 import {
   createAdaptiveIcon,
+  createAdaptiveIconState,
   createAdaptiveText,
   createAdaptiveWrapper,
   getBubbleCard,
@@ -12,6 +13,43 @@ import { createLoadingController } from './loading-controller';
 import { debug } from './utils/debug';
 
 const startHandlers = new WeakMap<HTMLElement, EventListener>();
+
+const setupAdaptiveLoading = (config: ModuleConfig, bubbleCard: BubbleCard) => {
+  debug('Setting up module...')
+  const wrapper = createAdaptiveWrapper();
+
+  if (!config.replace_icon && config.show_loading_icon) {
+    createAdaptiveIcon(wrapper, config.icon, {
+      placement: config.icon_placement,
+      scale: config.icon_scale,
+      color: config.icon_color,
+      animation: config.icon_animation,
+      animation_speed: config.icon_animation_speed,
+      animation_timing: config.icon_animation_timing,
+      animation_direction: config.icon_animation_direction,
+      style: config.icon_style,
+    });
+  }
+
+  if (config.replace_icon && config.show_loading_icon) {
+    createAdaptiveIconState(bubbleCard.$iconWrapper, config.icon, {
+      color: config.icon_color,
+      animation: config.icon_animation,
+      animation_speed: config.icon_animation_speed,
+      animation_timing: config.icon_animation_timing,
+      animation_direction: config.icon_animation_direction
+    });
+  }
+
+  if (!config.replace_state && config.show_loading_text) {
+    createAdaptiveText(wrapper, config.text, {
+      placement: config.text_placement,
+      size: config.text_size,
+      animation: config.text_animation,
+      style: config.text_style,
+    });
+  }
+};
 
 // --- Module init
 function main() {
@@ -33,8 +71,8 @@ function main() {
   if (hasConfigChanged) {
     debug('State: Loaded', moduleConfig);
 
-    if (!moduleConfig.start_on_click) card?.removeAttribute('data-adaptive_loading-show');
-    if (!moduleConfig.enable_condition) card?.removeAttribute('data-adaptive_loading-condition');
+    if (!moduleConfig.start_on_click) card?.removeAttribute(LOADING_SHOW_ATTR);
+    if (!moduleConfig.enable_condition) card?.removeAttribute(LOADING_CONDITIONAL_SHOW_ATTR);
   }
 
   // --- Start module logic
@@ -42,25 +80,8 @@ function main() {
   const bubbleCard = getBubbleCard();
   const clickTargets = getClickTargets(bubbleCard, cardElement);
 
-  const wrapper = hasConfigChanged && createAdaptiveWrapper();
+  if (hasConfigChanged) setupAdaptiveLoading(moduleConfig, bubbleCard);
 
-  const icon = hasConfigChanged && moduleConfig.show_loading_icon
-    ? createAdaptiveIcon(wrapper, moduleConfig.icon, {
-        placement: moduleConfig.icon_placement,
-        scale: moduleConfig.icon_scale,
-        animation: moduleConfig.icon_animation,
-        style: moduleConfig.icon_style,
-      })
-    : null;
-
-  const text = hasConfigChanged && !moduleConfig.replace_state && moduleConfig.show_loading_text
-    ? createAdaptiveText(wrapper, moduleConfig.text, {
-        placement: moduleConfig.text_placement,
-        size: moduleConfig.text_size,
-        style: moduleConfig.text_style,
-      })
-    : null;
-    
   const loadingController = createLoadingController({
     cardElement,
     bubbleCard,
@@ -114,8 +135,27 @@ function main() {
     });
   }
 
+  const syncLoadingWithEntity = () => {
+    if (!moduleConfig.enable_entity) return;
+
+    const entity = __bubbleRuntimeContext?.config?.entity;
+    if (!entity) return;
+
+    const state = hass?.states?.[entity]?.state;
+    if (!state) return;
+
+    if (ENTITY_ON_STATES.includes(`${state}`.toLocaleLowerCase())) loadingController.start();
+    else loadingController.stop();
+  };
+
   loadingController.restoreActiveState();
-  syncLoadingWithCondition();
+
+  if (!moduleConfig.enable_entity) {
+    syncLoadingWithCondition();
+    return;
+  }
+
+  syncLoadingWithEntity();
 }
 
 main();

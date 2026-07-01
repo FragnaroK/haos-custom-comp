@@ -1,96 +1,28 @@
 import type { BubbleCard, IconSettings, Placement, TextSettings } from '../types';
-import { CONFIG_DEFAULTS } from './constants';
+import {
+  CONFIG_DEFAULTS,
+  ICON_STATE_CLASSNAME,
+  ICON_STYLE_CLASSNAME,
+  ICON_WRAPPER_CLASSNAME,
+  MODULE_WRAPPER_CLASSNAME,
+  PLACEMENT_CLASSES,
+  TEXT_STYLE_CLASSNAME,
+  TEXT_WRAPPER_CLASSNAME,
+} from './constants';
 import { debug } from './debug';
-
-const MODULE_WRAPPER_CLASSNAME = 'bcm-adaptive-loading-wrapper';
-const ICON_WRAPPER_CLASSNAME = 'bcm-adaptive-loading-icon';
-const TEXT_WRAPPER_CLASSNAME = 'bcm-adaptive-loading-text';
-const PLACEMENT_CLASSES: Placement[] = ['left', 'center', 'right'];
-const TEXT_STYLE_CLASSNAME = 'bcm-adaptive-loading-text-style';
-const ICON_STYLE_CLASSNAME = 'bcm-adaptive-loading-icon-style';
-
-type ClassPrimitive = string | number | null | undefined | false;
-type ClassDict = Record<string, unknown>;
-type ClassInput = ClassPrimitive | ClassDict | ClassInput[];
-
-const tokenize = (value: string): string[] =>
-  value
-    .split(/\s+/)
-    .map((token) => token.trim())
-    .filter(Boolean);
-
-const cx = (...args: ClassInput[]): string[] => {
-  const out = new Set<string>();
-
-  const visit = (arg: ClassInput): void => {
-    if (!arg) return;
-
-    if (typeof arg === 'string' || typeof arg === 'number') {
-      tokenize(String(arg)).forEach((token) => out.add(token));
-      return;
-    }
-
-    if (Array.isArray(arg)) {
-      arg.forEach((item) => visit(item));
-      return;
-    }
-
-    Object.entries(arg as ClassDict).forEach(([className, enabled]) => {
-      if (!enabled) return;
-      tokenize(className).forEach((token) => out.add(token));
-    });
-  };
-
-  args.forEach((arg) => visit(arg));
-  return [...out];
-};
-
-const addClass = (el: HTMLElement, ...classnames: ClassInput[]) => {
-  const tokens = cx(...classnames);
-  if (tokens.length) {
-    el.classList.add(...tokens);
-  }
-};
-
-const removeClass = (el: HTMLElement, ...classnames: ClassInput[]) => {
-  const tokens = cx(...classnames);
-  if (tokens.length) {
-    el.classList.remove(...tokens);
-  }
-};
+import { addClass, arr2CSSVar, ensureCustomStyleBeforeElement, removeAllClasses } from './helpers';
 
 const setPlacementClass = (element: HTMLElement, placement: Placement) => {
   element.classList.remove(...PLACEMENT_CLASSES);
   element.classList.add(placement);
 };
 
-const ensureCustomStyleBeforeElement = (el: HTMLElement, className: string, style: string) => {
-  const trimmed = style.trim();
-  if (!trimmed) return;
-
-  const previousElementSibling = el.previousElementSibling;
-  const existingStyle =
-    previousElementSibling instanceof HTMLStyleElement && previousElementSibling.classList.contains(className)
-      ? previousElementSibling
-      : null;
-
-  if (existingStyle) {
-    if (existingStyle.innerText !== trimmed) {
-      existingStyle.innerText = trimmed;
-    }
-    return;
-  }
-
-  const styleBlock = document.createElement('style');
-  addClass(styleBlock, className);
-  styleBlock.innerText = trimmed;
-  el.before(styleBlock);
-};
-
 export const getBubbleCard = (): BubbleCard => ({
   $bg: card?.querySelector('.bubble-background'),
   $icon: card?.querySelector('.bubble-content-container'),
   $state: card?.querySelector('.state'),
+  $iconWrapper: card?.querySelector('.bubble-content-container .bubble-icon-container'),
+  $iconState: card?.querySelector('.bubble-content-container .bubble-icon'),
 });
 
 export const getClickTargets = (bubbleCard: BubbleCard, fallback: HTMLElement): HTMLElement[] => {
@@ -99,7 +31,7 @@ export const getClickTargets = (bubbleCard: BubbleCard, fallback: HTMLElement): 
 };
 
 export const createAdaptiveWrapper = (): HTMLElement => {
-  debug('Creating adaptive loading wrapper...')
+  debug('Creating adaptive loading wrapper...');
   const existingWrapper = card?.querySelector(`.${MODULE_WRAPPER_CLASSNAME}`);
   if (existingWrapper) return existingWrapper as HTMLElement;
 
@@ -114,20 +46,31 @@ export const createAdaptiveWrapper = (): HTMLElement => {
 export const createAdaptiveText = (
   $wrapper: HTMLElement | undefined | null | false,
   text: string,
-  { placement, size, style }: Partial<TextSettings>,
+  { placement, size, animation, color, style }: Partial<TextSettings>,
 ): HTMLElement | null => {
   if (!$wrapper) return null;
   debug('Creating adaptive text in wrapper: ', { $wrapper }, ' and config: ', { text, placement, size, style });
 
   const setupText = (el: HTMLElement) => {
-    // TODO: Implement custom animation class
+    if (animation) {
+      removeAllClasses(el);
+      addClass(el, animation);
+    }
+
+    const textVars = arr2CSSVar([
+      `text-color: ${color}`,
+      `text-size: ${size ?? '1.4rem'}`
+    ]);
 
     el.innerText = text;
-    el.setAttribute('style', `--text-size: ${size ?? '1.6rem'}`);
+    el.setAttribute('style', textVars);
 
     if (!style?.trim()) {
       const previousElementSibling = el.previousElementSibling;
-      if (previousElementSibling instanceof HTMLStyleElement && previousElementSibling.classList.contains(TEXT_STYLE_CLASSNAME)) {
+      if (
+        previousElementSibling instanceof HTMLStyleElement &&
+        previousElementSibling.classList.contains(TEXT_STYLE_CLASSNAME)
+      ) {
         previousElementSibling.remove();
       }
       return;
@@ -147,34 +90,71 @@ export const createAdaptiveText = (
   addClass($textWrapper, TEXT_WRAPPER_CLASSNAME);
   setPlacementClass($textWrapper, placement ?? CONFIG_DEFAULTS.text_placement ?? 'right');
 
-
   const $text = document.createElement('p');
-  setupText($text);
-
   $textWrapper.appendChild($text);
   $wrapper.appendChild($textWrapper);
 
+  setupText($text);
+
   return $text;
+};
+
+export const createAdaptiveIconState = (
+  $wrapper: HTMLElement | null | undefined,
+  icon: string,
+  { animation, animation_direction, animation_speed, animation_timing, color }: Partial<IconSettings>,
+) => {
+  if (!$wrapper) return;
+  debug('Creating adaptive icon state in wrapper: ', { $wrapper }, ' and config: ', { icon, animation });
+
+  const existingHaIcon = $wrapper.querySelector(`.${ICON_STATE_CLASSNAME}`);
+  if (existingHaIcon) return existingHaIcon;
+
+  const haIcon = document.createElement('ha-icon');
+  addClass(haIcon, ICON_STATE_CLASSNAME, animation);
+
+  const haIconVars = arr2CSSVar([
+    `icon-color: ${color}`,
+    `speed: ${animation_speed}`,
+    `timing: ${animation_timing}`,
+    `direction: ${animation_direction}`,
+  ]);
+
+  haIcon.setAttribute('style', haIconVars);
+  haIcon.setAttribute('icon', icon);
+
+  $wrapper.appendChild(haIcon);
 };
 
 export const createAdaptiveIcon = (
   $wrapper: HTMLElement | undefined | null | false,
   icon: string,
-  { placement, scale, animation, style }: Partial<IconSettings>,
+  { placement, scale, animation, animation_direction, animation_speed, animation_timing, color, style }: Partial<IconSettings>,
 ): HTMLElement | null => {
   if (!$wrapper) return null;
   debug('Creating adaptive icon in wrapper: ', { $wrapper }, ' and config: ', { icon, placement, scale, style });
 
   const setupIcon = (el: HTMLElement) => {
-    removeClass(el, animation);
+    removeAllClasses(el);
     addClass(el, animation);
 
+    const haIconVars = arr2CSSVar([
+      `icon-scale: ${scale ?? 1}`,
+      `icon-color: ${color}`,
+      `speed: ${animation_speed}`,
+      `timing: ${animation_timing}`,
+      `direction: ${animation_direction}`,
+    ]);
+
     el.setAttribute('icon', icon);
-    el.setAttribute('style', `--icon-scale: ${scale ?? 1}`);
+    el.setAttribute('style', haIconVars);
 
     if (!style?.trim()) {
       const previousElementSibling = el.previousElementSibling;
-      if (previousElementSibling instanceof HTMLStyleElement && previousElementSibling.classList.contains(ICON_STYLE_CLASSNAME)) {
+      if (
+        previousElementSibling instanceof HTMLStyleElement &&
+        previousElementSibling.classList.contains(ICON_STYLE_CLASSNAME)
+      ) {
         previousElementSibling.remove();
       }
       return;
@@ -194,12 +174,11 @@ export const createAdaptiveIcon = (
   addClass($icon, ICON_WRAPPER_CLASSNAME);
   setPlacementClass($icon, placement ?? CONFIG_DEFAULTS.icon_placement ?? 'right');
 
-
   const $haIcon = document.createElement('ha-icon');
-  setupIcon($haIcon);
-
   $icon.appendChild($haIcon);
   $wrapper.appendChild($icon);
+
+  setupIcon($haIcon);
 
   return $icon;
 };
