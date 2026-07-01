@@ -1,5 +1,8 @@
 import type { BubbleCard, IconSettings, Placement, TextSettings } from '../types';
 import {
+  ADAPTIVE_ICON_KEY,
+  ADAPTIVE_ICON_STATE_KEY,
+  ADAPTIVE_TEXT_KEY,
   CONFIG_DEFAULTS,
   ICON_STATE_CLASSNAME,
   ICON_STYLE_CLASSNAME,
@@ -10,7 +13,14 @@ import {
   TEXT_WRAPPER_CLASSNAME,
 } from './constants';
 import { debug } from './debug';
-import { addClass, arr2CSSVar, ensureCustomStyleBeforeElement, removeAllClasses } from './helpers';
+import {
+  addClass,
+  arr2CSSVar,
+  ensureCustomStyleBeforeElement,
+  hasConfigChanged,
+  removeAllClasses,
+  saveConfig,
+} from './helpers';
 
 const setPlacementClass = (element: HTMLElement, placement: Placement) => {
   element.classList.remove(...PLACEMENT_CLASSES);
@@ -46,9 +56,19 @@ export const createAdaptiveWrapper = (): HTMLElement => {
 export const createAdaptiveText = (
   $wrapper: HTMLElement | undefined | null | false,
   text: string,
-  { placement, size, animation, color, style }: Partial<TextSettings>,
+  config: Partial<TextSettings>,
 ): HTMLElement | null => {
   if (!$wrapper) return null;
+  const existingTextWrapper = $wrapper.querySelector(`.${TEXT_WRAPPER_CLASSNAME}`) as HTMLElement;
+  const existingText = existingTextWrapper?.querySelector('p') as HTMLElement;
+  const configChanged = hasConfigChanged(ADAPTIVE_TEXT_KEY, { text, config });
+  if (!configChanged && existingText) {
+    debug('Adaptive text config is the same, skipping creation...');
+    return existingText;
+  }
+
+  saveConfig(ADAPTIVE_TEXT_KEY, { text, config });
+  const { placement, size, animation, color, style } = config;
   debug('Creating adaptive text in wrapper: ', { $wrapper }, ' and config: ', { text, placement, size, style });
 
   const setupText = (el: HTMLElement) => {
@@ -57,10 +77,7 @@ export const createAdaptiveText = (
       addClass(el, animation);
     }
 
-    const textVars = arr2CSSVar([
-      `text-color: ${color}`,
-      `text-size: ${size ?? '1.4rem'}`
-    ]);
+    const textVars = arr2CSSVar([`text-color: ${color}`, `text-size: ${size ?? '1.4rem'}`]);
 
     el.innerText = text;
     el.setAttribute('style', textVars);
@@ -79,8 +96,6 @@ export const createAdaptiveText = (
     ensureCustomStyleBeforeElement(el, TEXT_STYLE_CLASSNAME, style);
   };
 
-  const existingTextWrapper = $wrapper.querySelector(`.${TEXT_WRAPPER_CLASSNAME}`) as HTMLElement;
-  const existingText = existingTextWrapper?.querySelector('p') as HTMLElement;
   if (existingText) {
     setupText(existingText);
     return existingText;
@@ -102,12 +117,20 @@ export const createAdaptiveText = (
 export const createAdaptiveIconState = (
   $wrapper: HTMLElement | null | undefined,
   icon: string,
-  { animation, animation_direction, animation_speed, animation_timing, color }: Partial<IconSettings>,
+  config: Partial<IconSettings>,
 ) => {
   if (!$wrapper) return;
+  const existingHaIcon = $wrapper.querySelector(`.${ICON_STATE_CLASSNAME}`) as HTMLElement | null;
+  const configChanged = hasConfigChanged(ADAPTIVE_ICON_STATE_KEY, { icon, config });
+  if (!configChanged && existingHaIcon) {
+    debug('Adaptive icon state config is the same, skipping creation...');
+    return existingHaIcon;
+  }
+
+  saveConfig(ADAPTIVE_ICON_STATE_KEY, { icon, config });
+  const { animation, animation_direction, animation_speed, animation_timing, color } = config;
   debug('Creating adaptive icon state in wrapper: ', { $wrapper }, ' and config: ', { icon, animation });
 
-  const existingHaIcon = $wrapper.querySelector(`.${ICON_STATE_CLASSNAME}`);
   if (existingHaIcon) return existingHaIcon;
 
   const haIcon = document.createElement('ha-icon');
@@ -129,9 +152,19 @@ export const createAdaptiveIconState = (
 export const createAdaptiveIcon = (
   $wrapper: HTMLElement | undefined | null | false,
   icon: string,
-  { placement, scale, animation, animation_direction, animation_speed, animation_timing, color, style }: Partial<IconSettings>,
+  config: Partial<IconSettings>,
 ): HTMLElement | null => {
   if (!$wrapper) return null;
+  const existingIcon = $wrapper.querySelector(`.${ICON_WRAPPER_CLASSNAME}`) as HTMLElement;
+  const existingHaIcon = existingIcon?.querySelector('ha-icon') as HTMLElement;
+  const configChanged = hasConfigChanged(ADAPTIVE_ICON_KEY, { icon, config });
+  if (!configChanged && existingHaIcon) {
+    debug('Adaptive icon config is the same, skipping creation...');
+    return existingHaIcon;
+  }
+
+  saveConfig(ADAPTIVE_ICON_KEY, { icon, config });
+  const { placement, scale, animation, animation_direction, animation_speed, animation_timing, color, style } = config;
   debug('Creating adaptive icon in wrapper: ', { $wrapper }, ' and config: ', { icon, placement, scale, style });
 
   const setupIcon = (el: HTMLElement) => {
@@ -163,8 +196,6 @@ export const createAdaptiveIcon = (
     ensureCustomStyleBeforeElement(el, ICON_STYLE_CLASSNAME, style);
   };
 
-  const existingIcon = $wrapper.querySelector(`.${ICON_WRAPPER_CLASSNAME}`) as HTMLElement;
-  const existingHaIcon = existingIcon?.querySelector('ha-icon') as HTMLElement;
   if (existingHaIcon) {
     setupIcon(existingHaIcon);
     return existingHaIcon;

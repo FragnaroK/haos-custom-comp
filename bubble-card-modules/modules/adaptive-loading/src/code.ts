@@ -1,4 +1,13 @@
-import { CONFIG_DEFAULTS, ENTITY_ON_STATES, LOADING_CONDITIONAL_SHOW_ATTR, LOADING_SHOW_ATTR } from './utils/constants';
+import {
+  CONFIG_DEFAULTS,
+  ENTITY_ON_STATES,
+  ICON_STATE_CLASSNAME,
+  ICON_WRAPPER_CLASSNAME,
+  LOADING_CONDITIONAL_SHOW_ATTR,
+  LOADING_SHOW_ATTR,
+  TEXT_STATE_CLASSNAME,
+  TEXT_WRAPPER_CLASSNAME,
+} from './utils/constants';
 import type { BubbleCard, ModuleConfig, ModuleRuntimeContext } from './types';
 import { checkCondition } from './utils/conditions';
 import {
@@ -11,11 +20,12 @@ import {
 } from './utils/dom';
 import { createLoadingController } from './loading-controller';
 import { debug } from './utils/debug';
+import { hasConfigChanged, saveConfig } from './utils/helpers';
 
 const startHandlers = new WeakMap<HTMLElement, EventListener>();
 
 const setupAdaptiveLoading = (config: ModuleConfig, bubbleCard: BubbleCard) => {
-  debug('Setting up module...')
+  debug('Setting up module...');
   const wrapper = createAdaptiveWrapper();
 
   if (!config.replace_icon && config.show_loading_icon) {
@@ -37,7 +47,7 @@ const setupAdaptiveLoading = (config: ModuleConfig, bubbleCard: BubbleCard) => {
       animation: config.icon_animation,
       animation_speed: config.icon_animation_speed,
       animation_timing: config.icon_animation_timing,
-      animation_direction: config.icon_animation_direction
+      animation_direction: config.icon_animation_direction,
     });
   }
 
@@ -63,16 +73,26 @@ function main() {
   const cardElement = card;
 
   const moduleConfig = { ...CONFIG_DEFAULTS, ...((runtime.config?.adaptive_loading ?? {}) as ModuleConfig) };
-  const settingsKey = JSON.stringify(moduleConfig);
-  const previousSettingsKey = cardElement.dataset.adaptive_loadingSettings;
-  const hasConfigChanged = previousSettingsKey !== settingsKey;
-  cardElement.dataset.adaptive_loadingSettings = settingsKey;
+  const configChanged = hasConfigChanged('main', moduleConfig);
 
-  if (hasConfigChanged) {
+  if (configChanged) { // Cleanup before applying new config
     debug('State: Loaded', moduleConfig);
 
+    saveConfig('main', moduleConfig);
     if (!moduleConfig.start_on_click) card?.removeAttribute(LOADING_SHOW_ATTR);
     if (!moduleConfig.enable_condition) card?.removeAttribute(LOADING_CONDITIONAL_SHOW_ATTR);
+
+    if (moduleConfig.replace_state) {
+      card?.querySelector(`.${TEXT_WRAPPER_CLASSNAME}`)?.remove();
+    } else {
+      card?.querySelector(`.${TEXT_STATE_CLASSNAME}`)?.classList.remove(TEXT_STATE_CLASSNAME);
+    }
+
+    if (moduleConfig.replace_icon) {
+      card?.querySelector(`.${ICON_WRAPPER_CLASSNAME}`)?.remove();
+    } else {
+      card?.querySelector(`.${ICON_STATE_CLASSNAME}`)?.remove();
+    }
   }
 
   // --- Start module logic
@@ -80,7 +100,7 @@ function main() {
   const bubbleCard = getBubbleCard();
   const clickTargets = getClickTargets(bubbleCard, cardElement);
 
-  if (hasConfigChanged) setupAdaptiveLoading(moduleConfig, bubbleCard);
+  setupAdaptiveLoading(moduleConfig, bubbleCard);
 
   const loadingController = createLoadingController({
     cardElement,
@@ -115,7 +135,7 @@ function main() {
     cardElement.dataset.adaptive_loadingCondition = nextConditionValue;
   };
 
-  if (moduleConfig.start_on_click && hasConfigChanged) {
+  if (moduleConfig.start_on_click && configChanged) {
     clickTargets.forEach((el: HTMLElement) => {
       const previousHandler = startHandlers.get(el);
       if (previousHandler) {

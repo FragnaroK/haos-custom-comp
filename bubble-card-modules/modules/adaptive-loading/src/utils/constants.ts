@@ -3,6 +3,11 @@ import type { ModuleConfig, Placement } from '../types';
 export const DEBUG_MODE = false;
 export const LOG_NAME = 'Bubble Card Module: adaptive_loading - ';
 
+export const MODULE_STORAGE_BUCKET = 'bcm-adaptive-loading-config';
+export const ADAPTIVE_ICON_KEY = 'adaptive_icon';
+export const ADAPTIVE_TEXT_KEY = 'adaptive_text';
+export const ADAPTIVE_ICON_STATE_KEY = 'adaptive_icon_state';
+
 export const MODULE_WRAPPER_CLASSNAME = 'bcm-adaptive-loading-wrapper';
 export const ICON_WRAPPER_CLASSNAME = 'bcm-adaptive-loading-icon';
 export const ICON_STYLE_CLASSNAME = 'bcm-adaptive-loading-icon-style';

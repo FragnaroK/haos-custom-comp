@@ -1,4 +1,5 @@
-import { debug } from "./debug";
+import { MODULE_STORAGE_BUCKET } from './constants';
+import { debug } from './debug';
 
 type ClassPrimitive = string | number | null | undefined | false;
 type ClassDict = Record<string, unknown>;
@@ -124,4 +125,79 @@ export const ensureCustomStyleBeforeElement = (el: HTMLElement, className: strin
   styleBlock.textContent = normalized;
   debug('Adding styles to element: ', el, styleBlock, className, normalized);
   parent.insertBefore(styleBlock, el);
+};
+
+const trySerialize = (value: unknown): string | null => {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return null;
+  }
+};
+
+export const hasConfigChanged = (key: string, config: Record<string, unknown>): boolean => {
+  const nextSerialized = trySerialize(config);
+  if (nextSerialized === null) return true;
+
+  let bucketRaw: string | null = null;
+  try {
+    bucketRaw = localStorage.getItem(MODULE_STORAGE_BUCKET);
+  } catch {
+    return true;
+  }
+
+  if (!bucketRaw) return true;
+
+  let parsedBucket: unknown;
+  try {
+    parsedBucket = JSON.parse(bucketRaw);
+  } catch {
+    return true;
+  }
+
+  if (!parsedBucket || typeof parsedBucket !== 'object' || Array.isArray(parsedBucket)) {
+    return true;
+  }
+
+  const previousValue = (parsedBucket as Record<string, unknown>)[key];
+  if (previousValue === undefined) return true;
+
+  const previousSerialized = typeof previousValue === 'string' ? previousValue : trySerialize(previousValue);
+  if (previousSerialized === null) return true;
+
+  return nextSerialized !== previousSerialized;
+};
+
+export const saveConfig = (key: string, config: Record<string, unknown>): boolean => {
+  const serializedConfig = trySerialize(config);
+  if (serializedConfig === null) {
+    return false;
+  }
+
+  let bucket: Record<string, unknown> = {};
+  try {
+    const bucketRaw = localStorage.getItem(MODULE_STORAGE_BUCKET);
+    if (bucketRaw) {
+      const parsed = JSON.parse(bucketRaw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        bucket = parsed as Record<string, unknown>;
+      }
+    }
+  } catch {
+    bucket = {};
+  }
+
+  bucket[key] = serializedConfig;
+
+  const serializedBucket = trySerialize(bucket);
+  if (serializedBucket === null) {
+    return false;
+  }
+
+  try {
+    localStorage.setItem(MODULE_STORAGE_BUCKET, serializedBucket);
+    return true;
+  } catch {
+    return false;
+  }
 };
